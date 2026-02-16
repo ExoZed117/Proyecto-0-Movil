@@ -1,14 +1,18 @@
-import { useState, useEffect, useRef } from "react";
+import { useState } from "react";
 import {
   View,
   Text,
   StyleSheet,
   TouchableOpacity,
   ActivityIndicator,
+  Dimensions,
 } from "react-native";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "../config/firebase";
+import { MaterialCommunityIcons, Ionicons } from "@expo/vector-icons";
+
+const { width } = Dimensions.get("window");
 
 export default function ScannerScreen({ navigation }) {
   const [permiso, solicitarPermiso] = useCameraPermissions();
@@ -30,37 +34,33 @@ export default function ScannerScreen({ navigation }) {
           userId,
         });
       } else {
-        alert("❌ Código QR no encontrado en el sistema");
+        alert("Código QR no registrado en la red médica.");
         setEscaneado(false);
       }
     } catch (err) {
-      alert("❌ Error de conexión. Verifica tu internet.");
+      alert("Error de red. Verifique su conexión satelital.");
       setEscaneado(false);
     } finally {
       setBuscando(false);
     }
   };
 
-  // Permiso cargando
   if (!permiso) {
     return (
       <View style={s.centro}>
-        <ActivityIndicator size="large" color="#d32f2f" />
-        <Text style={s.texto}>Cargando cámara...</Text>
+        <ActivityIndicator size="large" color="#22d3ee" />
       </View>
     );
   }
 
-  // Permiso denegado
   if (!permiso.granted) {
     return (
       <View style={s.centro}>
-        <Text style={s.textoError}>Sin acceso a la cámara</Text>
-        <Text style={s.texto}>
-          Necesitamos permiso para usar la cámara y escanear el QR
-        </Text>
+        <Ionicons name="lock-closed-outline" size={64} color="#64748b" />
+        <Text style={s.textoError}>ACCESO RESTRINGIDO</Text>
+        <Text style={s.texto}>Se requiere autorización de cámara para el escaneo biométrico.</Text>
         <TouchableOpacity style={s.botonPermiso} onPress={solicitarPermiso}>
-          <Text style={s.botonPermisoTexto}>Dar permiso de cámara</Text>
+          <Text style={s.botonPermisoTexto}>AUTORIZAR ACCESO</Text>
         </TouchableOpacity>
       </View>
     );
@@ -72,37 +72,46 @@ export default function ScannerScreen({ navigation }) {
         style={StyleSheet.absoluteFillObject}
         facing="back"
         onBarcodeScanned={escaneado ? undefined : alEscanear}
-        barcodeScannerSettings={{
-          barcodeTypes: ["qr"],
-        }}
+        barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
       />
 
-      {/* Marco visual */}
-      <View style={s.overlay}>
-        <View style={s.marco} />
+      {/* Capas de oscurecimiento laterales para centrar la atención (Letterbox) */}
+      <View style={s.overlayTop} />
+      <View style={s.overlayBottom} />
+      <View style={s.overlayLeft} />
+      <View style={s.overlayRight} />
+
+      {/* Marco de Escaneo de Precisión */}
+      <View style={s.marcoContainer}>
+        <View style={s.marco}>
+          <View style={[s.corner, s.topLeft]} />
+          <View style={[s.corner, s.topRight]} />
+          <View style={[s.corner, s.bottomLeft]} />
+          <View style={[s.corner, s.bottomRight]} />
+          {buscando && <View style={s.scanLine} />}
+        </View>
       </View>
 
-      {/* Mensaje inferior */}
+      {/* Indicador de Estado Flotante */}
       <View style={s.mensajeContainer}>
         {buscando ? (
           <>
-            <ActivityIndicator color="#fff" />
-            <Text style={s.mensajeTexto}>  Buscando información...</Text>
+            <ActivityIndicator size="small" color="#22d3ee" />
+            <Text style={s.mensajeTexto}>  DECODIFICANDO...</Text>
           </>
         ) : (
-          <Text style={s.mensajeTexto}>
-            Apunta al código QR del paciente
-          </Text>
+          <>
+            <MaterialCommunityIcons name="viewfinder" size={20} color="#22d3ee" />
+            <Text style={s.mensajeTexto}>  ALINEAR CÓDIGO QR</Text>
+          </>
         )}
       </View>
 
-      {/* Botón reescanear */}
+      {/* Botón Reset (Solo si falló o terminó) */}
       {escaneado && !buscando && (
-        <TouchableOpacity
-          style={s.botonRe}
-          onPress={() => setEscaneado(false)}
-        >
-          <Text style={s.botonReTexto}>🔄  Escanear de nuevo</Text>
+        <TouchableOpacity style={s.botonRe} onPress={() => setEscaneado(false)}>
+          <Ionicons name="refresh" size={20} color="#020617" />
+          <Text style={s.botonReTexto}>  REINTENTAR</Text>
         </TouchableOpacity>
       )}
     </View>
@@ -110,80 +119,62 @@ export default function ScannerScreen({ navigation }) {
 }
 
 const s = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#000",
+  container: { flex: 1, backgroundColor: "#000" },
+  centro: { 
+    flex: 1, justifyContent: "center", alignItems: "center", 
+    padding: 40, backgroundColor: "#020617" 
   },
-  centro: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 24,
-    gap: 16,
-    backgroundColor: "#f5f5f5",
+  texto: { color: "#64748b", textAlign: "center", fontSize: 14, marginTop: 15, lineHeight: 22 },
+  textoError: { fontSize: 18, fontWeight: "800", color: "#f8fafc", letterSpacing: 2 },
+  botonPermiso: { 
+    backgroundColor: "#22d3ee", paddingVertical: 16, paddingHorizontal: 30, 
+    borderRadius: 16, marginTop: 30 
   },
-  texto: {
-    color: "#555",
-    textAlign: "center",
-    fontSize: 15,
-    marginTop: 12,
-  },
-  textoError: {
-    fontSize: 18,
-    fontWeight: "bold",
-    color: "#d32f2f",
-  },
-  botonPermiso: {
-    backgroundColor: "#d32f2f",
-    padding: 14,
-    borderRadius: 10,
-    marginTop: 12,
-  },
-  botonPermisoTexto: {
-    color: "#fff",
-    fontWeight: "bold",
-    fontSize: 15,
-  },
-  overlay: {
-    ...StyleSheet.absoluteFillObject,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  marco: {
-    width: 260,
-    height: 260,
-    borderWidth: 3,
-    borderColor: "#d32f2f",
-    borderRadius: 12,
-    backgroundColor: "transparent",
-  },
+  botonPermisoTexto: { color: "#020617", fontWeight: "700", letterSpacing: 1 },
+  
+  // Estética de Enfoque (Capa oscura alrededor del cuadro)
+  overlayTop: { position: 'absolute', top: 0, left: 0, right: 0, height: '30%', backgroundColor: 'rgba(0,0,0,0.6)' },
+  overlayBottom: { position: 'absolute', bottom: 0, left: 0, right: 0, height: '30%', backgroundColor: 'rgba(0,0,0,0.6)' },
+  overlayLeft: { position: 'absolute', top: '30%', left: 0, width: (width - 260) / 2, height: 260, backgroundColor: 'rgba(0,0,0,0.6)' },
+  overlayRight: { position: 'absolute', top: '30%', right: 0, width: (width - 260) / 2, height: 260, backgroundColor: 'rgba(0,0,0,0.6)' },
+
+  marcoContainer: { ...StyleSheet.absoluteFillObject, justifyContent: 'center', alignItems: 'center' },
+  marco: { width: 260, height: 260, justifyContent: 'center', alignItems: 'center' },
+  
+  // Esquinas del escáner estilo "Pro"
+  corner: { position: 'absolute', width: 40, height: 40, borderColor: '#22d3ee', borderWidth: 4 },
+  topLeft: { top: 0, left: 0, borderRightWidth: 0, borderBottomWidth: 0, borderTopLeftRadius: 20 },
+  topRight: { top: 0, right: 0, borderLeftWidth: 0, borderBottomWidth: 0, borderTopRightRadius: 20 },
+  bottomLeft: { bottom: 0, left: 0, borderRightWidth: 0, borderTopWidth: 0, borderBottomLeftRadius: 20 },
+  bottomRight: { bottom: 0, right: 0, borderLeftWidth: 0, borderTopWidth: 0, borderBottomRightRadius: 20 },
+
+  scanLine: { width: '90%', height: 2, backgroundColor: '#22d3ee', position: 'absolute', shadowColor: '#22d3ee', shadowOpacity: 1, shadowRadius: 10, elevation: 5 },
+
   mensajeContainer: {
     position: "absolute",
-    bottom: 110,
+    bottom: 140,
     alignSelf: "center",
-    backgroundColor: "rgba(0,0,0,0.65)",
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-    borderRadius: 10,
+    backgroundColor: "rgba(15, 23, 42, 0.9)",
+    paddingHorizontal: 25,
+    paddingVertical: 15,
+    borderRadius: 40,
     flexDirection: "row",
     alignItems: "center",
+    borderWidth: 1,
+    borderColor: "rgba(34, 211, 238, 0.3)",
   },
-  mensajeTexto: {
-    color: "#fff",
-    fontSize: 16,
-  },
+  mensajeTexto: { color: "#22d3ee", fontSize: 13, fontWeight: "800", letterSpacing: 1 },
+  
   botonRe: {
     position: "absolute",
-    bottom: 40,
+    bottom: 50,
     alignSelf: "center",
-    backgroundColor: "#d32f2f",
-    paddingVertical: 13,
-    paddingHorizontal: 32,
-    borderRadius: 10,
+    backgroundColor: "#22d3ee",
+    flexDirection: 'row',
+    paddingVertical: 16,
+    paddingHorizontal: 35,
+    borderRadius: 20,
+    alignItems: 'center',
   },
-  botonReTexto: {
-    color: "#fff",
-    fontWeight: "bold",
-    fontSize: 16,
-  },
+  botonReTexto: { color: "#020617", fontWeight: "800", fontSize: 14 },
 });

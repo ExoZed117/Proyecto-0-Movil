@@ -1,216 +1,111 @@
-import {
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-  StyleSheet,
-  Linking,
-  Alert,
-} from "react-native";
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Linking } from "react-native";
+import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
 
 export default function InfoScreen({ route }) {
   const { userData, userId } = route.params;
   const { personalInfo, medicalInfo, emergencyContacts } = userData;
 
-  const llamar = (telefono) => {
-    const numero = telefono.replace(/\s/g, "");
-    Linking.openURL(`tel:${numero}`).catch(() =>
-      Alert.alert("Error", "No se pudo realizar la llamada")
-    );
-  };
-
   return (
-    <ScrollView style={s.container}>
-
-      {/* Alerta */}
-      <View style={s.alerta}>
-        <Text style={s.alertaTexto}>🚨  INFORMACIÓN DE EMERGENCIA</Text>
+    <ScrollView style={s.container} contentContainerStyle={{ paddingBottom: 40 }}>
+      {/* Indicador de Status */}
+      <View style={s.statusHeader}>
+        <Ionicons name="pulse" size={20} color="#ef4444" />
+        <Text style={s.statusText}>PROTOCOLO DE EMERGENCIA ACTIVO</Text>
       </View>
 
-      {/* Datos personales */}
+      {/* Card de Identidad */}
       <View style={s.card}>
-        <Text style={s.cardTitulo}>👤 Datos Personales</Text>
-        <Fila label="Nombre" valor={personalInfo?.fullName} />
-        <Fila label="CI" valor={personalInfo?.idNumber} />
-        <View style={s.fila}>
-          <Text style={s.label}>Tipo de Sangre</Text>
-          <Text style={[s.valor, s.sangre]}>
-            {personalInfo?.bloodType}
-          </Text>
+        <View style={s.cardHeader}>
+          <Ionicons name="person-outline" size={18} color="#22d3ee" />
+          <Text style={s.cardTitle}>IDENTIDAD DEL PACIENTE</Text>
+        </View>
+        <Text style={s.nombre}>{personalInfo?.fullName}</Text>
+        <Text style={s.subDato}>C.I. {personalInfo?.idNumber}</Text>
+        
+        <View style={s.bloodSection}>
+          <Text style={s.bloodLabel}>GRUPO SANGUÍNEO</Text>
+          <Text style={s.bloodValue}>{personalInfo?.bloodType}</Text>
         </View>
       </View>
 
-      {/* Condiciones médicas */}
+      {/* Card Médica */}
       {medicalInfo?.chronicConditions?.length > 0 && (
         <View style={s.card}>
-          <Text style={s.cardTitulo}>🏥 Condiciones Médicas</Text>
+          <View style={s.cardHeader}>
+            <MaterialCommunityIcons name="clipboard-pulse-outline" size={18} color="#ef4444" />
+            <Text style={[s.cardTitle, {color: '#ef4444'}]}>ALERTAS CRÍTICAS</Text>
+          </View>
           {medicalInfo.chronicConditions.map((c, i) => (
-            <Text key={i} style={s.condicion}>• {c}</Text>
-          ))}
-        </View>
-      )}
-
-      {/* Contactos de emergencia */}
-      {emergencyContacts?.length > 0 && (
-        <View style={s.card}>
-          <Text style={s.cardTitulo}>📞 Contactos de Emergencia</Text>
-          {emergencyContacts.map((c, i) => (
-            <View key={i} style={s.contactoCard}>
-              <View style={{ flex: 1 }}>
-                <Text style={s.contactoNombre}>{c.name}</Text>
-                <Text style={s.contactoRel}>{c.relationship}</Text>
-                <Text style={s.contactoTel}>{c.phone}</Text>
-              </View>
-              <TouchableOpacity
-                style={s.btnLlamar}
-                onPress={() => llamar(c.phone)}
-              >
-                <Text style={s.btnLlamarTexto}>📱 Llamar</Text>
-              </TouchableOpacity>
+            <View key={i} style={s.conditionBadge}>
+              <Text style={s.conditionText}>{c}</Text>
             </View>
           ))}
         </View>
       )}
 
-      {/* Botón emergencia principal */}
-      {emergencyContacts?.length > 0 && (
-        <TouchableOpacity
-          style={s.btnEmergencia}
-          onPress={() => llamar(emergencyContacts[0].phone)}
+      {/* Sección Contactos */}
+      <Text style={s.sectionLabel}>CONTACTOS DE RESPUESTA INMEDIATA</Text>
+      {emergencyContacts?.map((c, i) => (
+        <TouchableOpacity 
+          key={i} 
+          style={s.contactItem} 
+          onPress={() => Linking.openURL(`tel:${c.phone}`)}
         >
-          <Text style={s.btnEmergenciaTexto}>
-            🚨  LLAMAR CONTACTO PRINCIPAL
-          </Text>
+          <View style={s.contactInfo}>
+            <Text style={s.contactRel}>{c.relationship}</Text>
+            <Text style={s.contactName}>{c.name}</Text>
+            <Text style={s.contactPhone}>{c.phone}</Text>
+          </View>
+          <View style={s.callAction}>
+            <Ionicons name="call" size={22} color="#020617" />
+          </View>
         </TouchableOpacity>
-      )}
+      ))}
 
-      <Text style={s.footer}>ID: {userId}</Text>
-
+      <Text style={s.footer}>UUID: {userId} | MediQR v2.6</Text>
     </ScrollView>
   );
 }
 
-function Fila({ label, valor }) {
-  return (
-    <View style={s.fila}>
-      <Text style={s.label}>{label}</Text>
-      <Text style={s.valor}>{valor}</Text>
-    </View>
-  );
-}
-
 const s = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#f5f5f5",
+  container: { flex: 1, backgroundColor: "#020617" },
+  statusHeader: { 
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+    backgroundColor: 'rgba(239, 68, 68, 0.1)', padding: 12, margin: 20, borderRadius: 12,
+    borderWidth: 1, borderColor: 'rgba(239, 68, 68, 0.3)'
   },
-  alerta: {
-    backgroundColor: "#ffebee",
-    borderLeftWidth: 5,
-    borderLeftColor: "#d32f2f",
-    margin: 14,
-    padding: 14,
-    borderRadius: 8,
+  statusText: { color: '#ef4444', fontWeight: '800', fontSize: 11, marginLeft: 8, letterSpacing: 1 },
+  card: { 
+    backgroundColor: "rgba(30, 41, 59, 0.5)", marginHorizontal: 20, marginBottom: 20, 
+    padding: 20, borderRadius: 24, borderWidth: 1, borderColor: "rgba(255, 255, 255, 0.05)" 
   },
-  alertaTexto: {
-    color: "#d32f2f",
-    fontWeight: "bold",
-    fontSize: 16,
+  cardHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 15 },
+  cardTitle: { color: "#22d3ee", fontSize: 11, fontWeight: "800", marginLeft: 8, letterSpacing: 1 },
+  nombre: { color: "#f8fafc", fontSize: 26, fontWeight: "700" },
+  subDato: { color: "#64748b", fontSize: 14, marginTop: 4 },
+  bloodSection: { 
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', 
+    marginTop: 20, paddingTop: 20, borderTopWidth: 1, borderTopColor: 'rgba(255, 255, 255, 0.05)' 
   },
-  card: {
-    backgroundColor: "#fff",
-    margin: 14,
-    marginTop: 0,
-    padding: 16,
-    borderRadius: 12,
-    elevation: 2,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.15,
-    shadowRadius: 3,
+  bloodLabel: { color: "#64748b", fontSize: 12, fontWeight: "700" },
+  bloodValue: { color: "#ef4444", fontSize: 32, fontWeight: "900" },
+  conditionBadge: { 
+    backgroundColor: "rgba(239, 68, 68, 0.1)", padding: 12, borderRadius: 12, marginTop: 8 
   },
-  cardTitulo: {
-    fontSize: 17,
-    fontWeight: "bold",
-    marginBottom: 12,
-    color: "#333",
+  conditionText: { color: "#f8fafc", fontWeight: "600" },
+  sectionLabel: { color: "#475569", marginHorizontal: 25, marginBottom: 10, fontSize: 11, fontWeight: "800" },
+  contactItem: {
+    flexDirection: 'row', alignItems: 'center', backgroundColor: "rgba(30, 41, 59, 0.5)",
+    marginHorizontal: 20, marginBottom: 10, padding: 18, borderRadius: 20,
+    borderWidth: 1, borderColor: "rgba(255, 255, 255, 0.05)"
   },
-  fila: {
-    flexDirection: "row",
-    marginBottom: 8,
+  contactInfo: { flex: 1 },
+  contactRel: { color: "#22d3ee", fontSize: 10, fontWeight: "800", textTransform: 'uppercase' },
+  contactName: { color: "#f8fafc", fontSize: 18, fontWeight: "600" },
+  contactPhone: { color: "#64748b", fontSize: 14 },
+  callAction: { 
+    width: 48, height: 48, borderRadius: 24, backgroundColor: "#22d3ee", 
+    justifyContent: 'center', alignItems: 'center' 
   },
-  label: {
-    width: 120,
-    fontSize: 15,
-    color: "#777",
-    fontWeight: "600",
-  },
-  valor: {
-    flex: 1,
-    fontSize: 15,
-    color: "#222",
-  },
-  sangre: {
-    color: "#d32f2f",
-    fontWeight: "bold",
-    fontSize: 18,
-  },
-  condicion: {
-    fontSize: 15,
-    color: "#333",
-    marginBottom: 6,
-  },
-  contactoCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#f9f9f9",
-    borderRadius: 8,
-    padding: 12,
-    marginBottom: 10,
-  },
-  contactoNombre: {
-    fontWeight: "bold",
-    fontSize: 15,
-    color: "#222",
-  },
-  contactoRel: {
-    fontSize: 13,
-    color: "#888",
-    marginTop: 2,
-  },
-  contactoTel: {
-    fontSize: 14,
-    color: "#1976d2",
-    marginTop: 2,
-  },
-  btnLlamar: {
-    backgroundColor: "#43a047",
-    paddingVertical: 9,
-    paddingHorizontal: 14,
-    borderRadius: 8,
-  },
-  btnLlamarTexto: {
-    color: "#fff",
-    fontWeight: "bold",
-    fontSize: 14,
-  },
-  btnEmergencia: {
-    backgroundColor: "#d32f2f",
-    margin: 14,
-    padding: 18,
-    borderRadius: 12,
-    alignItems: "center",
-    elevation: 4,
-  },
-  btnEmergenciaTexto: {
-    color: "#fff",
-    fontSize: 18,
-    fontWeight: "bold",
-  },
-  footer: {
-    textAlign: "center",
-    color: "#bbb",
-    fontSize: 12,
-    padding: 16,
-  },
+  footer: { textAlign: 'center', color: '#1e293b', fontSize: 10, marginTop: 20 }
 });
